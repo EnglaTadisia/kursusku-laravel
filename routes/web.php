@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Http\Request;
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PublicRegistrationController;
 
 
 // ========================================
@@ -23,11 +23,9 @@ Route::get('/', [HomeController::class, 'index'])
 
 Route::middleware('guest')->group(function () {
 
-    // Menampilkan halaman login
     Route::get('/login', [AuthController::class, 'login'])
         ->name('login');
 
-    // Proses login
     Route::post('/login', [AuthController::class, 'authenticate'])
         ->name('login.process');
 
@@ -35,91 +33,140 @@ Route::middleware('guest')->group(function () {
 
 
 // ========================================
-// ROUTE PENDAFTARAN
+// ROUTE COURSE PUBLIK
 // ========================================
 
-Route::get('/pendaftaran', function () {
-    return redirect()->route('enrollments.create');
-})->name('pendaftaran');
+Route::get('/courses', [CourseController::class, 'index'])
+    ->name('courses.index');
 
-
-// ========================================
-// ROUTE VALIDASI FORM PENDAFTARAN
-// ========================================
-
-Route::post('/pendaftaran/preview', function (Request $request) {
-
-    $data = $request->validate([
-        'name' => ['required', 'string', 'min:3', 'max:100'],
-        'email' => ['required', 'email'],
-        'course_id' => ['required', 'integer'],
-    ]);
-
-    return back()
-        ->with('success', 'Form lolos validasi.')
-        ->withInput();
-
-})->name('enrollments.preview');
-
-
-// ========================================
-// ROUTE KETERSEDIAAN KURSI
-// ========================================
 
 Route::get('/courses/{course}/availability', function (int $course) {
 
     $availability = [
-        1 => [
-            'course' => 'Web Dasar',
-            'remaining' => 12,
-        ],
-        2 => [
-            'course' => 'PHP Dasar',
-            'remaining' => 8,
-        ],
-        3 => [
-            'course' => 'Laravel Dasar',
-            'remaining' => 4,
-        ],
+        1 => ['course' => 'Web Dasar', 'remaining' => 12],
+        2 => ['course' => 'PHP Dasar', 'remaining' => 8],
+        3 => ['course' => 'Laravel Dasar', 'remaining' => 4],
     ];
 
     abort_unless(isset($availability[$course]), 404);
 
     return response()->json($availability[$course]);
 
-})->name('courses.availability');
+})->whereNumber('course')
+  ->name('courses.availability');
 
 
 // ========================================
-// ROUTE CRUD COURSE
+// ROUTE PENDAFTARAN VISITOR
+// TANPA LOGIN
 // ========================================
 
-Route::resource('courses', CourseController::class);
+Route::get('/pendaftaran', [
+    PublicRegistrationController::class,
+    'create'
+])->name('public.registration.create');
+
+Route::post('/pendaftaran', [
+    PublicRegistrationController::class,
+    'store'
+])->name('public.registration.store');
 
 
 // ========================================
-// ROUTE ENROLLMENT
+// DASHBOARD ADMIN
 // ========================================
 
-Route::resource('enrollments', EnrollmentController::class)
-    ->only(['index', 'create', 'store']);
+Route::middleware(['auth', 'role:admin'])->group(function () {
+
+    Route::get('/admin/dashboard', function () {
+        return view('admin.dashboard');
+    })->name('admin.dashboard');
+
+});
 
 
 // ========================================
-// ROUTE HALAMAN AKUN SETELAH LOGIN
+// DASHBOARD OPERATOR
+// ========================================
+
+Route::middleware(['auth', 'role:operator'])->group(function () {
+
+    Route::get('/operator/dashboard', function () {
+        return view('operator.dashboard');
+    })->name('operator.dashboard');
+
+});
+
+
+// ========================================
+// ROUTE ADMIN DAN OPERATOR
+// ========================================
+
+Route::middleware(['auth', 'role:admin,operator'])->group(function () {
+
+    // MENAMBAHKAN COURSE
+
+    Route::get('/courses/create', [CourseController::class, 'create'])
+        ->name('courses.create');
+
+    Route::post('/courses', [CourseController::class, 'store'])
+        ->name('courses.store');
+
+
+    // MENGEDIT COURSE
+
+    Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])
+        ->whereNumber('course')
+        ->name('courses.edit');
+
+    Route::put('/courses/{course}', [CourseController::class, 'update'])
+        ->whereNumber('course')
+        ->name('courses.update');
+
+
+    // MELIHAT DATA ENROLLMENT
+
+    Route::get('/enrollments', [EnrollmentController::class, 'index'])
+        ->name('enrollments.index');
+
+});
+
+
+// ========================================
+// ROUTE KHUSUS ADMIN
+// HANYA ADMIN YANG BOLEH MENGHAPUS COURSE
+// ========================================
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+
+    Route::delete('/courses/{course}', [CourseController::class, 'destroy'])
+        ->whereNumber('course')
+        ->name('courses.destroy');
+
+});
+
+
+// ========================================
+// ROUTE DETAIL COURSE PUBLIK
+// ========================================
+
+Route::get('/courses/{course}', [CourseController::class, 'show'])
+    ->whereNumber('course')
+    ->name('courses.show');
+
+
+// ========================================
+// ROUTE AKUN SETELAH LOGIN
 // ========================================
 
 Route::middleware('auth')->group(function () {
 
-    // Informasi akun
     Route::get('/akun', [AuthController::class, 'profile'])
         ->name('account.profile');
 
-    // Ganti password
     Route::put('/akun/password', [AuthController::class, 'changePassword'])
         ->name('account.password');
 
-    // Logout
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 

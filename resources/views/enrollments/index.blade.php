@@ -9,6 +9,7 @@
         background: #fff6fa;
         min-height: 85vh;
         padding: 35px;
+        border-radius: 12px;
     }
 
     .page-heading {
@@ -71,7 +72,7 @@
     .enrollment-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 600px;
+        min-width: 850px;
     }
 
     .enrollment-table thead {
@@ -87,16 +88,56 @@
     }
 
     .enrollment-table td {
-        padding: 16px;
+        padding: 14px 16px;
         border-bottom: 1px solid #f3e5ec;
         color: #555;
         font-size: 14px;
+        vertical-align: middle;
     }
 
     .enrollment-table tbody tr:hover {
         background: #fff5fa;
     }
 
+    /* FOTO PESERTA */
+    .participant-photo {
+        width: 55px;
+        height: 55px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #f5c4dc;
+    }
+
+    .no-photo {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        background: #fce1ef;
+        color: #c52c7d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .participant-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .participant-name {
+        font-weight: 700;
+        color: #333;
+    }
+
+    .participant-email {
+        color: #999;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    /* STATUS */
     .status-badge {
         display: inline-block;
         padding: 6px 13px;
@@ -107,7 +148,6 @@
         font-weight: 600;
     }
 
-    /* EMPTY STATE */
     .empty-data {
         text-align: center !important;
         padding: 45px 15px !important;
@@ -140,6 +180,7 @@
     }
 </style>
 
+
 <div class="enrollment-wrapper">
 
     {{-- JUDUL HALAMAN --}}
@@ -150,12 +191,14 @@
             <p>Kelola dan pantau data pendaftaran kursus.</p>
         </div>
 
-        <a href="{{ route('enrollments.create') }}"
+        {{-- TOMBOL TAMBAH ENROLLMENT --}}
+        <a href="{{ route('public.registration.create') }}"
            class="btn-add-enrollment">
             + Tambah Enrollment
         </a>
 
     </div>
+
 
     {{-- NOTIFIKASI BERHASIL --}}
     @if(session('success'))
@@ -163,6 +206,17 @@
             {{ session('success') }}
         </div>
     @endif
+
+
+    {{-- NOTIFIKASI ERROR --}}
+    @if($errors->any())
+        <div class="alert alert-danger">
+            @foreach($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
+        </div>
+    @endif
+
 
     {{-- TABEL ENROLLMENT --}}
     <div class="report-card">
@@ -178,7 +232,9 @@
                 <thead>
                     <tr>
                         <th>No</th>
-                        <th>Participant</th>
+                        <th>Foto</th>
+                        <th>Nama Peserta</th>
+                        <th>Email</th>
                         <th>Course</th>
                         <th>Start Date</th>
                         <th>Status</th>
@@ -187,45 +243,90 @@
 
                 <tbody>
 
-                    {{-- MENAMPILKAN DATA ENROLLMENT --}}
                     @forelse($enrollments as $enrollment)
 
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
 
+                            {{-- NOMOR --}}
                             <td>
-                                {{ $enrollment->participant->name ?? '-' }}
+                                {{ $loop->iteration }}
                             </td>
 
+
+                            {{-- FOTO PESERTA --}}
+                            <td>
+
+                                @if($enrollment->participant && $enrollment->participant->photo_path)
+
+                                    <img
+                                        src="{{ asset('storage/' . $enrollment->participant->photo_path) }}"
+                                        alt="Foto Peserta"
+                                        class="participant-photo"
+                                    >
+
+                                @else
+
+                                    <div class="no-photo">
+                                        👤
+                                    </div>
+
+                                @endif
+
+                            </td>
+
+
+                            {{-- NAMA PESERTA --}}
+                            <td>
+                                <div class="participant-name">
+                                    {{ $enrollment->participant->name ?? '-' }}
+                                </div>
+                            </td>
+
+
+                            {{-- EMAIL --}}
+                            <td>
+                                {{ $enrollment->participant->email ?? '-' }}
+                            </td>
+
+
+                            {{-- NAMA KURSUS --}}
                             <td>
                                 {{ $enrollment->course->name ?? '-' }}
                             </td>
 
+
+                            {{-- TANGGAL MULAI KURSUS --}}
                             <td>
-                                {{ $enrollment->start_date ?? '-' }}
+                                @if($enrollment->course && $enrollment->course->start_date)
+                                    {{ \Carbon\Carbon::parse($enrollment->course->start_date)->format('d-m-Y') }}
+                                @else
+                                    -
+                                @endif
                             </td>
 
+
+                            {{-- STATUS --}}
                             <td>
                                 <span class="status-badge">
                                     {{ ucfirst($enrollment->status ?? '-') }}
                                 </span>
                             </td>
+
                         </tr>
 
-                    {{-- EMPTY STATE JIKA DATA TIDAK DITEMUKAN --}}
                     @empty
 
                         <tr>
-                            <td colspan="5" class="empty-data">
+                            <td colspan="7" class="empty-data">
 
                                 <span class="empty-icon">📋</span>
 
                                 <div class="empty-message">
-                                    Tidak ada enrollment yang sesuai.
+                                    Belum ada data enrollment.
                                 </div>
 
                                 <div style="font-size: 13px; margin-top: 5px;">
-                                    Silakan tambahkan data enrollment terlebih dahulu.
+                                    Silakan tambahkan pendaftaran terlebih dahulu.
                                 </div>
 
                             </td>

@@ -119,15 +119,18 @@
             <!-- MENU NAVBAR -->
             <div class="menu">
 
+                <!-- BERANDA -->
                 <a href="{{ route('home') }}" class="menu-link">
                     Beranda
                 </a>
 
+                <!-- COURSES -->
                 <a href="{{ route('courses.index') }}" class="menu-link">
                     Courses
                 </a>
 
-                <a href="{{ route('pendaftaran') }}" class="menu-link">
+                <!-- PENDAFTARAN -->
+                <a href="{{ route('public.registration.create') }}" class="menu-link">
                     Pendaftaran
                 </a>
 
@@ -146,6 +149,7 @@
                         Akun Saya
                     </a>
 
+                    <!-- LOGOUT -->
                     <form action="{{ route('logout') }}"
                           method="POST"
                           style="display: inline;">
@@ -173,8 +177,15 @@
         <!-- PESAN BERHASIL -->
         @if(session('success'))
 
-            <div class="alert alert-success">
+            <div class="alert alert-success alert-dismissible fade show">
+
                 {{ session('success') }}
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+                </button>
+
             </div>
 
         @endif
@@ -194,6 +205,7 @@
 
         @endif
 
+        <!-- ISI HALAMAN -->
         @yield('content')
 
     </main>

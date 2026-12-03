@@ -16,30 +16,36 @@
         <tbody>
             @forelse ($courses as $course)
                 <tr>
+                    {{-- KODE KURSUS --}}
                     <td>
                         <span class="code-label">
                             {{ $course->code }}
                         </span>
                     </td>
 
+                    {{-- NAMA KURSUS --}}
                     <td class="name-label">
                         {{ $course->name }}
                     </td>
 
+                    {{-- BIAYA --}}
                     <td class="fee-label">
                         Rp {{ number_format($course->fee, 0, ',', '.') }}
                     </td>
 
+                    {{-- KUOTA --}}
                     <td>
                         {{ $course->quota }}
                     </td>
 
+                    {{-- TANGGAL MULAI --}}
                     <td>
                         {{ $course->start_date
                             ? \Carbon\Carbon::parse($course->start_date)->format('d/m/Y')
                             : '-' }}
                     </td>
 
+                    {{-- STATUS --}}
                     <td>
                         @php
                             $statusClass = match(strtolower($course->status ?? '')) {
@@ -55,31 +61,39 @@
                         </span>
                     </td>
 
+                    {{-- AKSI --}}
                     <td>
                         <div class="action-buttons">
 
+                            {{-- DETAIL: ADMIN DAN OPERATOR --}}
                             <a href="{{ route('courses.show', $course) }}"
                                class="btn-action btn-detail">
                                 Detail
                             </a>
 
+                            {{-- EDIT: ADMIN DAN OPERATOR --}}
                             <a href="{{ route('courses.edit', $course) }}"
                                class="btn-action btn-edit">
                                 Edit
                             </a>
 
-                            <form method="POST"
-                                  action="{{ route('courses.destroy', $course) }}"
-                                  onsubmit="return confirm('Apakah kamu yakin ingin menghapus kursus ini?')">
+                            {{-- HAPUS: KHUSUS ADMIN --}}
+                            @if(auth()->check() && strtolower(auth()->user()->role) === 'admin')
 
-                                @csrf
-                                @method('DELETE')
+                                <form method="POST"
+                                      action="{{ route('courses.destroy', $course) }}"
+                                      onsubmit="return confirm('Apakah kamu yakin ingin menghapus kursus ini?')">
 
-                                <button type="submit"
-                                        class="btn-action btn-delete">
-                                    Hapus
-                                </button>
-                            </form>
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="submit"
+                                            class="btn-action btn-delete">
+                                        Hapus
+                                    </button>
+                                </form>
+
+                            @endif
 
                         </div>
                     </td>
@@ -88,6 +102,7 @@
             @empty
                 <tr>
                     <td colspan="7" class="empty-course">
+
                         <div style="font-size: 30px; margin-bottom: 8px;">
                             🔍
                         </div>
@@ -97,6 +112,7 @@
                         <div style="font-size: 13px; margin-top: 5px;">
                             Coba gunakan kata kunci atau filter yang berbeda.
                         </div>
+
                     </td>
                 </tr>
             @endforelse

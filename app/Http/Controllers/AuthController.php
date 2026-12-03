@@ -9,13 +9,20 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Menampilkan halaman login
+    // ========================================
+    // MENAMPILKAN HALAMAN LOGIN
+    // ========================================
+
     public function login()
     {
         return view('auth.login');
     }
 
-    // Proses login
+
+    // ========================================
+    // PROSES LOGIN ADMIN DAN OPERATOR
+    // ========================================
+
     public function authenticate(Request $request)
     {
         $request->validate([
@@ -25,12 +32,23 @@ class AuthController extends Controller
 
         $identifier = $request->username;
 
-        // Mencari pengguna berdasarkan username atau email
+        // Mencari akun berdasarkan username atau email
         $user = User::where('email', $identifier)
             ->orWhere('username', $identifier)
             ->first();
 
-        if (!$user || !Auth::attempt([
+        // Memeriksa akun
+        if (!$user || $user->status !== 'aktif') {
+
+            return back()
+                ->withErrors([
+                    'username' => 'Akun tidak ditemukan atau tidak aktif.',
+                ])
+                ->onlyInput('username');
+        }
+
+        // Memeriksa password
+        if (!Auth::attempt([
             'email' => $user->email,
             'password' => $request->password,
         ], $request->boolean('remember'))) {
@@ -42,28 +60,44 @@ class AuthController extends Controller
                 ->onlyInput('username');
         }
 
-        // Memeriksa status akun
-        if ($user->status !== 'aktif') {
-            Auth::logout();
-
-            return back()->withErrors([
-                'username' => 'Akun kamu sedang tidak aktif.',
-            ]);
-        }
-
         // Memperbarui session
         $request->session()->regenerate();
 
-        // Mencatat waktu login terakhir
+        // Memperbarui waktu login terakhir
         $user->update([
             'last_login_at' => now(),
         ]);
 
-        return redirect()->intended('/akun')
-            ->with('success', 'Berhasil login!');
+        // Mengarahkan berdasarkan role
+        if ($user->role === 'admin') {
+
+            return redirect()->route('admin.dashboard')
+                ->with('success', 'Selamat datang Admin!');
+        }
+
+        if ($user->role === 'operator') {
+
+            return redirect()->route('operator.dashboard')
+                ->with('success', 'Selamat datang Operator!');
+        }
+
+        // Jika role tidak dikenali
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->withErrors([
+                'username' => 'Role akun tidak dikenali.',
+            ]);
     }
 
-    // Halaman informasi akun
+
+    // ========================================
+    // HALAMAN INFORMASI AKUN
+    // ========================================
+
     public function profile()
     {
         return view('account.profile', [
@@ -71,7 +105,11 @@ class AuthController extends Controller
         ]);
     }
 
-    // Proses ganti password
+
+    // ========================================
+    // PROSES GANTI PASSWORD
+    // ========================================
+
     public function changePassword(Request $request)
     {
         $request->validate([
@@ -79,6 +117,7 @@ class AuthController extends Controller
                 'required',
                 'current_password',
             ],
+
             'password' => [
                 'required',
                 'string',
@@ -103,7 +142,11 @@ class AuthController extends Controller
         );
     }
 
-    // Logout
+
+    // ========================================
+    // LOGOUT
+    // ========================================
+
     public function logout(Request $request)
     {
         Auth::logout();
@@ -111,7 +154,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login')
+        return redirect()->route('login')
             ->with('success', 'Kamu berhasil logout.');
     }
 }

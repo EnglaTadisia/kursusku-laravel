@@ -15,13 +15,12 @@ class EnrollmentController extends Controller
      */
     public function create()
     {
-        // Mengambil data peserta
         $participants = Participant::orderBy('name', 'asc')->get();
 
-        // Mengambil data kursus
-        $courses = Course::orderBy('name', 'asc')->get();
+        $courses = Course::where('status', 'open')
+            ->orderBy('name', 'asc')
+            ->get();
 
-        // Mengirim data ke halaman create
         return view('enrollments.create', compact(
             'participants',
             'courses'
@@ -42,7 +41,6 @@ class EnrollmentController extends Controller
             'course_id' => [
                 'required',
                 'exists:courses,id',
-
                 Rule::unique('enrollments')->where(
                     fn ($query) => $query->where(
                         'participant_id',
@@ -71,7 +69,8 @@ class EnrollmentController extends Controller
 
         Enrollment::create($data);
 
-        return redirect()->route('enrollments.index')
+        return redirect()
+            ->route('enrollments.index')
             ->with('success', 'Enrollment berhasil disimpan.');
     }
 
